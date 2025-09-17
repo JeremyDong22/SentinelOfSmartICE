@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+face_tracking_env/
+*.egg-info/
+dist/
+build/
+
+# Models (large files)
+*.onnx
+*.zip
+*.pth
+*.pt
+*.h5
+*.hdf5
+*.pkl
+*.pb
+*.tflite
+*.caffemodel
+*.tar.gz
+
+# Model directories
+models/buffalo*
+models/insightface/
+models/scrfd/
+models/adaface/
+models_small/
+
+# Logs
+*.log
+*.tmp
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+
+# Serena
+.serena/
+
+# Environment
+.env
+.env.local
+
+# Test files
+test*.py
+*_test.py
