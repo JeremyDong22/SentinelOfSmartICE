@@ -1,0 +1,128 @@
+# SentinelOfSmartICE Microservices Configuration
+# Created: 2025-09-20 - Configuration for RTSP transcoding, face detection, and monitoring services
+
+# RTSP Transcoding Proxy Service Configuration
+rtsp_proxy:
+  cameras:
+    - name: camera1
+      input_url: "rtsp://admin:123456@202.168.40.22:554/Streaming/Channels/101"
+      output_port: 8551
+    - name: camera2
+      input_url: "rtsp://admin:a12345678@202.168.40.24:554/Streaming/Channels/102"
+      output_port: 8552
+    - name: camera3
+      input_url: "rtsp://admin:a12345678@202.168.40.26:554/Streaming/Channels/101"
+      output_port: 8553
+  ffmpeg:
+    preset: ultrafast
+    tune: zerolatency
+    gop_size: 30
+  health_check:
+    port: 8080
+    host: "0.0.0.0"
+
+# Face Detection Service Configuration
+face_detector:
+  camera_streams:
+    - "rtsp://localhost:8551/camera1"
+    - "rtsp://localhost:8552/camera2"
+    - "rtsp://localhost:8553/camera3"
+  primary_camera: "rtsp://localhost:8553/camera3"  # Default camera for face detection
+  gpu:
+    device: "cuda:0"
+    memory_limit: 2048  # MB
+  models:
+    face_detection: "buffalo_l"
+    embedding_model: "buffalo_l"
+  web:
+    port: 3060
+    host: "0.0.0.0"
+  database:
+    path: "db/temp_faces.db"
+    wal_mode: true
+  detection:
+    confidence_threshold: 0.5
+    recognition_threshold: 0.6
+    max_faces_per_frame: 10
+
+# Monitoring Service Configuration
+monitor:
+  web:
+    port: 9000
+    host: "0.0.0.0"
+  monitoring:
+    check_interval: 10  # seconds
+    health_timeout: 5   # seconds
+  services:
+    - name: rtsp_proxy
+      health_url: "http://localhost:8080/health"
+      restart_delay: 5
+      max_restart_attempts: 3
+      command: "uv run python src/services/rtsp_proxy.py"
+      working_dir: "/home/smartahc/smartice/SentinelOfSmartICE"
+
+    - name: face_detector
+      health_url: "http://localhost:3060/health"
+      restart_delay: 10
+      max_restart_attempts: 3
+      depends_on: ["rtsp_proxy"]
+      command: "uv run python src/rtx3060_face_tracking.py"
+      working_dir: "/home/smartahc/smartice/SentinelOfSmartICE"
+
+# Logging Configuration
+logging:
+  level: INFO
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  files:
+    rtsp_proxy: "logs/rtsp_proxy.log"
+    face_detector: "logs/face_detector.log"
+    monitor: "logs/monitor.log"
+  rotation:
+    max_size: 10MB
+    backup_count: 5
+
+# Performance and Resource Limits
+performance:
+  rtsp_proxy:
+    max_cpu_percent: 80
+    max_memory_mb: 2048
+    max_restart_rate: 3  # per hour
+  face_detector:
+    max_cpu_percent: 90
+    max_memory_mb: 4096
+    max_gpu_memory_mb: 2048
+    target_fps: 30
+    max_detection_time_ms: 50
+  monitor:
+    max_cpu_percent: 20
+    max_memory_mb: 512
+
+# Security Configuration
+security:
+  allowed_hosts:
+    - "localhost"
+    - "127.0.0.1"
+    - "0.0.0.0"
+  cors:
+    enabled: false
+  authentication:
+    enabled: false  # For local development
+
+# Network Configuration
+network:
+  rtsp:
+    connection_timeout: 10
+    read_timeout: 5
+    retry_attempts: 3
+    buffer_size: 1024
+  http:
+    request_timeout: 30
+    connection_pool_size: 10
+
+# Development and Debug Settings
+development:
+  debug_mode: false
+  verbose_logging: false
+  profile_performance: false
+  save_debug_frames: false
+  debug_output_dir: "debug/frames"

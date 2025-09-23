@@ -331,7 +331,9 @@ class CameraStream:
 
             # Create new capture with RTSP settings
             self.capture = cv2.VideoCapture(self.config['url'])
+            # Buffer optimization to prevent HEVC corruption
             self.capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # Minimize buffer
+            self.capture.set(cv2.CAP_PROP_FPS, 15)  # Reduce FPS demand
 
             # Set transport to TCP for reliability
             self.capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'H264'))
